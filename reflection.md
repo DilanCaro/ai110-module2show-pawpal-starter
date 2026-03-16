@@ -7,10 +7,23 @@
 - Briefly describe your initial UML design.
 - What classes did you include, and what responsibilities did you assign to each?
 
+
+I chose four main classes, the Owner, pet ,task , and scheduler. An owner manages multiple pets , while each pet maintains a list of tasks such as feeding, walks, or medication. 
+
+Tasks store information about the activity , scheduled time, frequency and completion status. The schedulers acts as the coordination component of the system, retrieving tasks from the owener's pets, organizing them by time, and detecting scheduling conflicts. 
+
+This hierarchical design (Owner → Pet → Task) keeps responsibilities modular and separates the task information from the scheduling logic, which makes the system easier to understand, extend, and maintain.
+
+An owner can manage 
 **b. Design changes**
 
 - Did your design change during implementation?
 - If yes, describe at least one change and why you made it.
+
+
+During refinement, I decided that the Scheduler should refernce the Owner rather than store pets or tasks directly. This keeps the relationships cleaner and avoids duplicated data. 
+
+I also kept Task as a simple dataclass because it mainly stores task-related information, while the scheduling behavior belongs in Scheduler.
 
 ---
 
@@ -69,3 +82,5 @@
 **c. Key takeaway**
 
 - What is one important thing you learned about designing systems or working with AI on this project?
+
+
