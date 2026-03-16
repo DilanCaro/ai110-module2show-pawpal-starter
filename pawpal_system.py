@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from typing import List, Optional
+from datetime import date, timedelta
 
 
 @dataclass
@@ -8,6 +9,7 @@ class Task:
     time: str
     frequency: str
     completed: bool = False
+    due_date: date = field(default_factory=date.today)
 
     def mark_complete(self) -> None:
         """Mark the task as completed."""
@@ -54,7 +56,7 @@ class Owner:
     def get_pet(self, name: str) -> Optional[Pet]:
         """Return a pet by name, or None if not found."""
         for pet in self.pets:
-            if pet.name == name:
+            if pet.name.lower() == name.lower():
                 return pet
         return None
 
@@ -71,12 +73,28 @@ class Scheduler:
         self.owner = owner
 
     def get_todays_schedule(self) -> List[Task]:
-        """Get all tasks for today."""
-        return self.owner.get_all_tasks()
+        """Get all tasks due today across all pets."""
+        today = date.today()
+        today_tasks = []
+        for pet in self.owner.pets:
+            for task in pet.tasks:
+                if task.due_date == today:
+                    today_tasks.append(task)
+        return today_tasks
 
     def sort_tasks_by_time(self, tasks: List[Task]) -> List[Task]:
         """Return tasks sorted by time."""
         return sorted(tasks, key=lambda task: task.time)
+
+    def filter_tasks(
+        self,
+        tasks: List[Task],
+        completed: Optional[bool] = None,
+    ) -> List[Task]:
+        """Filter tasks by completion status."""
+        if completed is None:
+            return tasks
+        return [task for task in tasks if task.completed == completed]
 
     def detect_conflicts(self, tasks: List[Task]) -> List[str]:
         """Return warning messages for tasks with conflicting times."""
@@ -86,9 +104,47 @@ class Scheduler:
         for task in tasks:
             if task.time in seen:
                 warnings.append(
-                    f"Conflict: '{task.description}' and '{seen[task.time].description}' are scheduled at {task.time}"
+                    f"Conflict: '{task.description}' and "
+                    f"'{seen[task.time].description}' are scheduled at {task.time}"
                 )
             else:
                 seen[task.time] = task
 
         return warnings
+
+    def mark_task_complete(self, pet_name: str, task_description: str) -> bool:
+        """
+        Mark a task complete. If recurring, create the next occurrence.
+        Returns True if the task was found, False otherwise.
+        """
+        pet = self.owner.get_pet(pet_name)
+        if pet is None:
+            return False
+
+        for task in pet.tasks:
+            if task.description == task_description and not task.completed:
+                task.mark_complete()
+
+                if task.frequency.lower() == "daily":
+                    new_task = Task(
+                        description=task.description,
+                        time=task.time,
+                        frequency=task.frequency,
+                        completed=False,
+                        due_date=task.due_date + timedelta(days=1),
+                    )
+                    pet.add_task(new_task)
+
+                elif task.frequency.lower() == "weekly":
+                    new_task = Task(
+                        description=task.description,
+                        time=task.time,
+                        frequency=task.frequency,
+                        completed=False,
+                        due_date=task.due_date + timedelta(days=7),
+                    )
+                    pet.add_task(new_task)
+
+                return True
+
+        return False
